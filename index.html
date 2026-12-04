@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Один чи багато? — весела гра</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:"Trebuchet MS",Arial,sans-serif;color:#34445d;background:linear-gradient(135deg,#e2f7ff,#fff0f6 52%,#fff8dc);overflow-x:hidden}
+body:before,body:after{content:"";position:fixed;z-index:-1;border-radius:50%;filter:blur(2px);opacity:.65}
+body:before{width:330px;height:330px;background:#bce9ff;left:-120px;top:100px}
+body:after{width:380px;height:380px;background:#ffe2a6;right:-140px;bottom:-100px}
+header{text-align:center;padding:26px 15px 10px}
+.kicker{display:inline-block;background:#fff;border-radius:30px;padding:7px 15px;color:#8b75bb;font-size:12px;font-weight:900;letter-spacing:1px}
+h1{font-size:clamp(30px,5vw,46px);margin:12px 0 6px;color:#4d6398;text-shadow:2px 3px #fff}
+header p{margin:0;color:#738198}
+.wrap{max-width:900px;margin:auto;padding:12px 16px 35px}
+.panel{background:#ffffffdf;border:2px solid white;border-radius:26px;padding:18px;box-shadow:0 14px 35px #536b8a18}
+.hud{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:5px 0 12px}
+.pill{background:#fff;border:2px solid #edf0fb;border-radius:15px;padding:9px 15px;font-weight:800;color:#647394}
+.progress{height:10px;max-width:480px;margin:0 auto 18px;background:#edf1fb;border-radius:20px;overflow:hidden}
+.progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,#8cdbb0,#83c9f4,#c4a8f5);transition:width .3s}
+.instruction{text-align:center;font-size:clamp(16px,2.5vw,20px);font-weight:700;margin:10px 0 16px}
+.instruction b{color:#e8759c}
+.play-area{display:flex;justify-content:center;align-items:center;min-height:255px;background:linear-gradient(135deg,#fff9e7,#fff);border:3px dashed #efd28a;border-radius:24px;padding:15px;margin-bottom:18px}
+.picture-card{width:min(100%,360px);height:220px;background:#fff;border:2px solid #edf0f7;border-radius:24px;box-shadow:0 8px 20px #52647d16;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:pan-y;user-select:none;animation:pop .35s ease}
+.picture-card:active{cursor:grabbing}
+.picture-card img{width:100%;height:190px;object-fit:contain;pointer-events:none}
+@keyframes pop{from{opacity:0;transform:scale(.82) translateY(12px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.columns{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.zone{min-height:190px;border-radius:23px;padding:14px;border:3px dashed #8fcda2;background:linear-gradient(145deg,#eaffed,#f8fff6);transition:.2s}
+.zone.many{background:linear-gradient(145deg,#fff0f5,#fff9fc);border-color:#efa4c0}
+.zone h2{text-align:center;margin:0 0 8px;font-size:27px;color:#4d9a68}
+.zone.many h2{color:#d66f9a}
+.zone .drop-content{min-height:120px;display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap}
+.zone.over{outline:4px solid #8bc9f5;outline-offset:2px}
+.placed-thumb{width:76px;height:70px;object-fit:contain;background:#fff;border-radius:13px;padding:4px;box-shadow:0 3px 8px #52647d15}
+.feedback{text-align:center;min-height:30px;font-weight:800;font-size:18px;margin:13px 0 3px}
+.actions{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin-top:12px}
+button{border:0;border-radius:14px;background:linear-gradient(135deg,#68bce9,#7c9ce9);color:white;padding:12px 21px;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 5px #5486c5}
+button.secondary{background:linear-gradient(135deg,#b7a4e8,#9e8bd3);box-shadow:0 5px #8c79c0}
+button:disabled{opacity:.45;cursor:not-allowed}
+.hint{text-align:center;color:#8a96a8;font-size:12px;margin:12px 0 0}
+@media(max-width:600px){.wrap{padding:8px}.panel{padding:10px}.play-area{min-height:210px;padding:10px}.picture-card{height:185px}.picture-card img{height:165px}.columns{gap:8px}.zone{padding:8px;min-height:165px}.zone h2{font-size:22px}.zone .drop-content{min-height:105px}.placed-thumb{width:58px;height:56px}}
+</style>
+</head>
+<body>
+<header>
+  <span class="kicker">ВЕСЕЛА ГРА ДЛЯ МАЛЕЧІ</span>
+  <h1>Один чи багато?</h1>
+  <p>Розглянь картинку та перетягни її у правильний кошик!</p>
+</header>
+<main class="wrap">
+<section class="panel" id="game">
+  <div class="hud">
+    <div class="pill" id="round">Раунд 1 з 12</div>
+    <div class="pill" id="status">Куди покладемо картинку?</div>
+  </div>
+  <div class="progress"><span id="progress"></span></div>
+  <p class="instruction">На картинці <b>один</b> предмет чи <b>багато</b>?</p>
+  <div class="play-area" id="playArea"></div>
+  <div class="columns">
+    <section class="zone" data-kind="one">
+      <h2>ОДИН</h2>
+      <div class="drop-content"></div>
+    </section>
+    <section class="zone many" data-kind="many">
+      <h2>БАГАТО</h2>
+      <div class="drop-content"></div>
+    </section>
+  </div>
+  <div class="feedback" id="feedback" aria-live="polite"></div>
+  <div class="actions">
+    <button id="check">Перевірити</button>
+    <button id="next" disabled>Наступна картинка →</button>
+    <button class="secondary" id="restart">Почати спочатку</button>
+  </div>
+  <div class="hint">На телефоні можна натиснути на картинку, а потім — на потрібний кошик.</div>
+</section>
+</main>
+<script>
+const tasks=[
+ {name:"Морква",icon:"carrot",count:1,kind:"one"},
+ {name:"Яблука",icon:"apple",count:4,kind:"many"},
+ {name:"Банан",icon:"banana",count:1,kind:"one"},
+ {name:"Полунички",icon:"strawberry",count:3,kind:"many"},
+ {name:"Огірок",icon:"cucumber",count:1,kind:"one"},
+ {name:"Апельсини",icon:"tangerine",count:5,kind:"many"},
+ {name:"Груша",icon:"pear",count:1,kind:"one"},
+ {name:"Помідори",icon:"tomato",count:4,kind:"many"},
+ {name:"Кавун",icon:"watermelon",count:1,kind:"one"},
+ {name:"Виноград",icon:"grapes",count:5,kind:"many"},
+ {name:"Ананас",icon:"pineapple",count:1,kind:"one"},
+ {name:"Вишні",icon:"cherries",count:4,kind:"many"}
+];
+const playArea=document.getElementById("playArea");
+const zones=[...document.querySelectorAll(".zone")];
+const feedback=document.getElementById("feedback");
+const checkBtn=document.getElementById("check");
+const nextBtn=document.getElementById("next");
+let index=0,checked=false,score=0,selectedZone=null;
+
+function imageUrl(icon){return `https://img.icons8.com/color/240/${icon}.png`;}
+function buildPicture(task){
+ const card=document.createElement("div");
+ card.className="picture-card";
+ card.draggable=true;
+ card.dataset.kind=task.kind;
+ card.dataset.icon=task.icon;
+ card.dataset.name=task.name;
+ card.dataset.count=task.count;
+ card.setAttribute("aria-label",task.name);
+ const img=document.createElement("img");
+ img.alt=task.name;
+ img.src=imageUrl(task.icon);
+ img.onerror=()=>{img.alt="Не вдалося завантажити картинку";};
+ card.appendChild(img);
+ card.addEventListener("dragstart",e=>{
+   if(checked){e.preventDefault();return;}
+   e.dataTransfer.setData("text/plain","current-picture");
+   e.dataTransfer.effectAllowed="move";
+   card.style.opacity=".5";
+ });
+ card.addEventListener("dragend",()=>card.style.opacity="1");
+ card.addEventListener("click",()=>{
+   if(checked)return;
+   card.classList.toggle("chosen");
+   card.style.outline=card.classList.contains("chosen")?"4px solid #8bc9f5":"none";
+   feedback.textContent=card.classList.contains("chosen")?"Тепер натисни на кошик «ОДИН» або «БАГАТО».":"";
+ });
+ return card;
+}
+function render(){
+ checked=false;selectedZone=null;
+ document.getElementById("round").textContent=`Раунд ${index+1} з ${tasks.length}`;
+ document.getElementById("status").textContent="Куди покладемо картинку?";
+ document.getElementById("progress").style.width=`${index/tasks.length*100}%`;
+ playArea.innerHTML="";
+ zones.forEach(z=>z.querySelector(".drop-content").innerHTML="");
+ playArea.appendChild(buildPicture(tasks[index]));
+ feedback.textContent="";
+ checkBtn.disabled=false;nextBtn.disabled=true;
+ nextBtn.textContent=index===tasks.length-1?"Побачити результат →":"Наступна картинка →";
+}
+function placePicture(zone){
+ if(checked)return;
+ const card=playArea.querySelector(".picture-card");
+ if(!card)return;
+ const img=card.querySelector("img");
+ const thumb=document.createElement("img");
+ thumb.className="placed-thumb";
+ thumb.src=img.src;thumb.alt=card.dataset.name;
+ thumb.title=card.dataset.name;
+ zone.querySelector(".drop-content").appendChild(thumb);
+ selectedZone=zone.dataset.kind;
+ card.remove();
+ feedback.textContent="Картинку покладено! Натисни «Перевірити».";
+ feedback.style.color="#55769b";
+}
+zones.forEach(zone=>{
+ zone.addEventListener("dragover",e=>{e.preventDefault();zone.classList.add("over");});
+ zone.addEventListener("dragleave",()=>zone.classList.remove("over"));
+ zone.addEventListener("drop",e=>{e.preventDefault();zone.classList.remove("over");placePicture(zone);});
+ zone.addEventListener("click",()=>{if(playArea.querySelector(".picture-card")?.classList.contains("chosen"))placePicture(zone);});
+});
+checkBtn.onclick=()=>{
+ if(!selectedZone){feedback.style.color="#d56d82";feedback.textContent="Спочатку перетягни картинку до одного з кошиків!";return;}
+ checked=true;
+ const correct=selectedZone===tasks[index].kind;
+ if(correct)score++;
+ document.getElementById("status").textContent=correct?"Правильно! Молодець!":"Спробуй запам’ятати правильну відповідь";
+ feedback.style.color=correct?"#399766":"#d18a43";
+ feedback.textContent=correct?"Чудово! Ти все правильно визначив!":"Цього разу не вийшло — продовжуй, у тебе все вдасться!";
+ checkBtn.disabled=true;nextBtn.disabled=false;
+ document.getElementById("progress").style.width=`${(index+1)/tasks.length*100}%`;
+};
+nextBtn.onclick=()=>{
+ if(index<tasks.length-1){index++;render();return;}
+ document.getElementById("game").innerHTML=`
+  <div style="text-align:center;padding:28px 10px">
+   <div style="font-size:64px">🏆</div>
+   <h1 style="color:#559a78">Ти молодець!</h1>
+   <p style="font-size:22px">Ти пройшов усі ${tasks.length} картинок!</p>
+   <p style="font-size:19px">Правильних відповідей: <b>${score} з ${tasks.length}</b></p>
+   <button onclick="location.reload()">Зіграти ще раз</button>
+  </div>`;
+};
+document.getElementById("restart").onclick=()=>location.reload();
+render();
+</script>
+</body>
+</html>
